@@ -3136,6 +3136,25 @@ EOF
   echo "    (If GNOME is already running, log out/in or reboot once for GNOME Shell to load the new extension.)"
 }
 
+remove_gnome_quick_settings_extension() {
+  local ext_uuid="return-to-gaming-mode@steam-ify"
+  local ext_dir="/usr/share/gnome-shell/extensions/${ext_uuid}"
+  local bus="/run/user/${TARGET_UID}/bus"
+  if [[ -S "$bus" ]]; then
+    local run_as_user=()
+    if [[ -x /usr/sbin/runuser ]]; then
+      run_as_user=(/usr/sbin/runuser -u "$TARGET_USER" -- env "XDG_RUNTIME_DIR=/run/user/${TARGET_UID}" "DBUS_SESSION_BUS_ADDRESS=unix:path=${bus}")
+    else
+      run_as_user=(sudo -u "$TARGET_USER" env "XDG_RUNTIME_DIR=/run/user/${TARGET_UID}" "DBUS_SESSION_BUS_ADDRESS=unix:path=${bus}")
+    fi
+    if command -v gnome-extensions >/dev/null 2>&1; then
+      "${run_as_user[@]}" gnome-extensions disable "$ext_uuid" 2>/dev/null || true
+    fi
+  fi
+  rm -rf "$ext_dir"
+  echo ">>> Removed GNOME Quick Settings extension (${ext_dir})."
+}
+
 read_boot_mode() {
   local bm="gaming"
   if [[ -f /etc/steamos-boot-mode.conf ]]; then
@@ -3305,7 +3324,27 @@ EOF
     chmod 0755 "${desktop_dir}/return-to-gaming-mode.desktop"
     chown "${TARGET_USER}:${TARGET_USER}" "${desktop_dir}/return-to-gaming-mode.desktop"
   elif [[ "$DE_TYPE" == "gnome" ]]; then
-    install_gnome_quick_settings_extension
+    echo ""
+    echo ">>> Optional: GNOME Quick Settings 'Gaming Mode' extension (return-to-gaming-mode@steam-ify)"
+    echo "    Adds a Gaming Mode button + Next Reboot Session submenu (Gaming / Desktop / Last)"
+    echo "    to the top-right GNOME Quick Settings control menu."
+    echo "    (If skipped, you can still use the 'Return to Gaming Mode' app icon in the GNOME App Grid.)"
+    read -rp "Install the custom GNOME Quick Settings extension? [Y/n]: " INSTALL_GNOME_EXT
+    INSTALL_GNOME_EXT="${INSTALL_GNOME_EXT:-y}"
+    if [[ "${INSTALL_GNOME_EXT,,}" == "y" ]]; then
+      install_gnome_quick_settings_extension
+    else
+      if [[ -d /usr/share/gnome-shell/extensions/return-to-gaming-mode@steam-ify ]]; then
+        read -rp "Remove the previously installed GNOME Quick Settings extension? [y/N]: " REMOVE_GNOME_EXT
+        if [[ "${REMOVE_GNOME_EXT,,}" == "y" ]]; then
+          remove_gnome_quick_settings_extension
+        else
+          echo ">>> Keeping existing GNOME Quick Settings extension as-is."
+        fi
+      else
+        echo ">>> Skipping GNOME Quick Settings extension (use the 'Return to Gaming Mode' app icon in App Grid)."
+      fi
+    fi
   fi
 
   chown -R "${TARGET_USER}:${TARGET_USER}" "$autostart_dir" "$apps_dir"
@@ -3906,9 +3945,9 @@ run_health_check() {
   fi
   if [[ "$DE_TYPE" == "gnome" ]]; then
     if [[ -f /usr/share/gnome-shell/extensions/return-to-gaming-mode@steam-ify/extension.js ]]; then
-      status_ok "GNOME Quick Settings 'Gaming Mode' extension present"
+      status_ok "GNOME Quick Settings 'Gaming Mode' extension installed (optional)"
     else
-      status_missing "GNOME Quick Settings 'Gaming Mode' extension missing -> redo Step 6"
+      status_ok "GNOME Quick Settings 'Gaming Mode' extension not installed (optional; redo Step 6 to add)"
     fi
   fi
   local movies_dir="${USER_HOME}/.local/share/Steam/config/uioverrides/movies"

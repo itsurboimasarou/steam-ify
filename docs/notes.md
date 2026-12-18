@@ -44,7 +44,7 @@ Steam-ify handles Intel systems cleanly:
 ## GNOME / GDM Notes
 - **Bazzite COPR** is prioritized by default on Fedora GNOME for smoother integration.
 - **Slower Gamescope transition than KDE:** Loading or switching into Steam Gaming Mode (Gamescope) on GNOME/GDM may take noticeably longer than on KDE Plasma (GDM needs extra time to tear down GNOME session targets and hand off the display). Wait for at least 30 seconds to 1+ minute(s) on a blank screen at first load before assuming it froze.
-- **Return to Gaming Mode** is added both as a **Gaming Mode** control directly in the **GNOME Quick Settings control menu** (top-right panel, via the *custom-built extension* in script — click the button to launch Gamescope immediately, or expand its submenu arrow to choose the next-reboot session: **Gaming Mode**, **Desktop Mode**, or **Last Entered Session**) and as an app entry in the GNOME App Grid (`~/.local/share/applications/`), where you can also pin it to your Dash.
+- **Return to Gaming Mode** is added as an app entry in the GNOME App Grid (`~/.local/share/applications/`, where you can pin it to your Dash), plus an **optional** **Gaming Mode** control directly in the **GNOME Quick Settings control menu** (top-right panel, prompted in Step 6 via the *custom-built extension* in script — click the button to launch Gamescope immediately, or expand its submenu arrow to choose the next-reboot session: **Gaming Mode**, **Desktop Mode**, or **Last Entered Session**).
 - Under passwordless autologin, GNOME Keyring stays locked until unlocked manually in Desktop Mode (Steam is unaffected because it stores its own session token in `~/.local/share/Steam/local.vdf`).
 
 ## Custom Startup Movie
