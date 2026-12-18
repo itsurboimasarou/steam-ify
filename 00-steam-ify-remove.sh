@@ -605,7 +605,59 @@ if [[ "$OFFLINE_ROOT" == "0" ]]; then
   fi
 fi
 
-if command -v grub2-editenv >/dev/null 2>&1; then
+BOOTLOADER_RM="unknown"
+if [[ -f "${R}/etc/sysconfig/bootloader" ]]; then
+  _lt="$(grep -m1 '^LOADER_TYPE=' "${R}/etc/sysconfig/bootloader" 2>/dev/null | cut -d= -f2 | tr -d '"'\''[:space:]' || true)"
+  case "$_lt" in
+    systemd-boot) BOOTLOADER_RM="systemd-boot" ;;
+    grub2-bls)    BOOTLOADER_RM="grub2-bls" ;;
+    grub|grub2|grub2-efi) BOOTLOADER_RM="grub2" ;;
+  esac
+fi
+if [[ "$BOOTLOADER_RM" == "unknown" ]]; then
+  if [[ "$OFFLINE_ROOT" == "0" ]] && command -v bootctl >/dev/null 2>&1 && bootctl is-installed >/dev/null 2>&1; then
+    BOOTLOADER_RM="systemd-boot"
+  elif [[ ! -d "${R}/boot/grub2" ]] && [[ -f "${R}/boot/efi/loader/loader.conf" || -f "${R}/efi/loader/loader.conf" || -f "${R}/boot/loader/loader.conf" ]]; then
+    BOOTLOADER_RM="systemd-boot"
+  elif command -v grub2-editenv >/dev/null 2>&1 && [[ -d "${R}/boot/grub2" || -f "${R}/boot/grub2/grubenv" ]]; then
+    BOOTLOADER_RM="grub2"
+  fi
+fi
+
+if [[ "$BOOTLOADER_RM" == "systemd-boot" || "$BOOTLOADER_RM" == "grub2-bls" ]]; then
+  read -rp "Restore ${BOOTLOADER_RM} boot menu visibility (set timeout to 5s)? [y/N]: " UNHIDE_SDBOOT
+  if [[ "${UNHIDE_SDBOOT,,}" == "y" ]]; then
+    SDBOOT_RESTORED=0
+    if [[ "$OFFLINE_ROOT" == "0" ]]; then
+      if command -v sdbootutil >/dev/null 2>&1 && sdbootutil set-timeout 5 >/dev/null 2>&1; then
+        SDBOOT_RESTORED=1
+        echo ">>> Restored ${BOOTLOADER_RM} menu timeout to 5s via sdbootutil."
+      elif [[ "$BOOTLOADER_RM" == "systemd-boot" ]] && command -v bootctl >/dev/null 2>&1 && bootctl set-timeout 5 >/dev/null 2>&1; then
+        SDBOOT_RESTORED=1
+        echo ">>> Restored systemd-boot menu timeout to 5s via bootctl."
+      fi
+    fi
+    if [[ "$SDBOOT_RESTORED" == "0" ]]; then
+      _esp=""
+      [[ "$OFFLINE_ROOT" == "0" ]] && command -v bootctl >/dev/null 2>&1 && _esp="$(bootctl --print-esp-path 2>/dev/null || true)"
+      for _lc in "${_esp:+${_esp}/loader/loader.conf}" "${R}/boot/efi/loader/loader.conf" "${R}/efi/loader/loader.conf" "${R}/boot/loader/loader.conf"; do
+        if [[ -n "$_lc" && -f "$_lc" ]]; then
+          if grep -qE '^[[:space:]]*timeout[[:space:]]+' "$_lc"; then
+            sed -i -E 's|^[[:space:]]*timeout[[:space:]]+.*|timeout 5|' "$_lc"
+          else
+            printf '\ntimeout 5\n' >> "$_lc"
+          fi
+          SDBOOT_RESTORED=1
+          echo ">>> Restored ${BOOTLOADER_RM} menu timeout to 5s in ${_lc}."
+          break
+        fi
+      done
+    fi
+    if [[ "$SDBOOT_RESTORED" == "0" && "$OFFLINE_ROOT" == "1" ]]; then
+      echo ">>> Note: ESP loader.conf not mounted; restore after reboot with: sudo sdbootutil set-timeout 5 (or sudo bootctl set-timeout 5)."
+    fi
+  fi
+elif command -v grub2-editenv >/dev/null 2>&1; then
   GRUBENV="${R}/boot/grub2/grubenv"
   if [[ -f "$GRUBENV" ]]; then
     read -rp "Restore GRUB boot menu visibility (unset menu_auto_hide)? [y/N]: " UNSET_GRUB

@@ -3470,11 +3470,91 @@ configure_startup_movie() {
   esac
 }
 
+detect_bootloader() {
+  local loader_type=""
+  if [[ -f /etc/sysconfig/bootloader ]]; then
+    loader_type="$(grep -m1 '^LOADER_TYPE=' /etc/sysconfig/bootloader 2>/dev/null | cut -d= -f2 | tr -d '"'\''[:space:]' || true)"
+    case "$loader_type" in
+      systemd-boot) echo "systemd-boot"; return 0 ;;
+      grub2-bls)    echo "grub2-bls"; return 0 ;;
+      grub|grub2|grub2-efi) echo "grub2"; return 0 ;;
+    esac
+  fi
+  if command -v bootctl >/dev/null 2>&1 && bootctl is-installed >/dev/null 2>&1; then
+    echo "systemd-boot"
+    return 0
+  fi
+  if [[ ! -d /boot/grub2 ]] && [[ -f /boot/efi/loader/loader.conf || -f /efi/loader/loader.conf || -f /boot/loader/loader.conf ]]; then
+    echo "systemd-boot"
+    return 0
+  fi
+  if command -v grub2-editenv >/dev/null 2>&1 && [[ -d /boot/grub2 || -f /boot/grub2/grubenv ]]; then
+    echo "grub2"
+    return 0
+  fi
+  echo "unknown"
+}
+
+hide_bootloader_menu() {
+  local bl esp_path loader_conf
+  bl="$(detect_bootloader)"
+  case "$bl" in
+    systemd-boot)
+      if command -v sdbootutil >/dev/null 2>&1 && sdbootutil set-timeout menu-hidden >/dev/null 2>&1; then
+        echo ">>> Hidden systemd-boot menu on startup via sdbootutil (timeout=menu-hidden; hold Space at boot to show)."
+        return 0
+      fi
+      if command -v bootctl >/dev/null 2>&1 && bootctl set-timeout menu-hidden >/dev/null 2>&1; then
+        echo ">>> Hidden systemd-boot menu on startup via bootctl (timeout=menu-hidden; hold Space at boot to show)."
+        return 0
+      fi
+      # Fallback when EFI variables are read-only or unavailable: edit loader.conf directly
+      esp_path=""
+      if command -v bootctl >/dev/null 2>&1; then
+        esp_path="$(bootctl --print-esp-path 2>/dev/null || true)"
+      fi
+      loader_conf=""
+      for cand in "${esp_path:+${esp_path}/loader/loader.conf}" /boot/efi/loader/loader.conf /efi/loader/loader.conf /boot/loader/loader.conf; do
+        if [[ -n "$cand" && -f "$cand" ]]; then
+          loader_conf="$cand"
+          break
+        fi
+      done
+      if [[ -n "$loader_conf" ]]; then
+        backup_path "$loader_conf"
+        if grep -qE '^[[:space:]]*timeout[[:space:]]+' "$loader_conf"; then
+          sed -i -E 's|^[[:space:]]*timeout[[:space:]]+.*|timeout menu-hidden|' "$loader_conf"
+        else
+          printf '\ntimeout menu-hidden\n' >> "$loader_conf"
+        fi
+        echo ">>> Hidden systemd-boot menu in ${loader_conf} (timeout=menu-hidden; hold Space at boot to show)."
+      else
+        echo "WARNING: Detected systemd-boot, but could not set timeout (neither sdbootutil/bootctl nor loader.conf succeeded)." >&2
+      fi
+      ;;
+    grub2-bls)
+      if command -v sdbootutil >/dev/null 2>&1 && sdbootutil set-timeout menu-hidden >/dev/null 2>&1; then
+        echo ">>> Hidden GRUB2-BLS boot menu on startup via sdbootutil (timeout=menu-hidden)."
+      elif command -v grub2-editenv >/dev/null 2>&1; then
+        grub2-editenv - set menu_auto_hide=1 2>/dev/null || true
+        echo ">>> Hidden GRUB2-BLS boot menu via grub2-editenv (menu_auto_hide=1)."
+      fi
+      ;;
+    grub2)
+      if command -v grub2-editenv >/dev/null 2>&1; then
+        grub2-editenv - set menu_auto_hide=1 2>/dev/null || true
+        echo ">>> Hidden GRUB2 boot menu on startup (menu_auto_hide=1; hold Shift or tap Esc/F8 at boot to show)."
+      fi
+      ;;
+    *)
+      echo ">>> Bootloader not recognized (neither GRUB2 nor systemd-boot); skipping boot menu auto-hide."
+      ;;
+  esac
+}
+
 step_7_selinux_and_validate() {
   echo -e "\n[7/8] Applying boot polish, restoring SELinux contexts & validating scripts..."
-  if command -v grub2-editenv >/dev/null 2>&1; then
-    grub2-editenv - set menu_auto_hide=1 2>/dev/null || true
-  fi
+  hide_bootloader_menu
 
   safe_restorecon -RFv \
     "$DM_CONF_DIR" \
@@ -3843,6 +3923,30 @@ run_health_check() {
     status_ok "Custom Steam startup movie(s) available in ${movies_dir} (select via Step 6 or Steam Settings)"
   fi
 
+  # Step 7: Bootloader polish
+  local detected_bl
+  detected_bl="$(detect_bootloader)"
+  echo "[Step 7] Bootloader (${detected_bl}) & SELinux"
+  if [[ "$detected_bl" == "systemd-boot" || "$detected_bl" == "grub2-bls" ]]; then
+    local bl_timeout=""
+    if command -v sdbootutil >/dev/null 2>&1; then
+      bl_timeout="$(sdbootutil get-timeout 2>/dev/null || true)"
+    fi
+    if [[ "$bl_timeout" == "0" || "$bl_timeout" == "menu-hidden" || "$bl_timeout" == "menu-disabled" ]]; then
+      status_ok "${detected_bl} menu hidden on startup (hold Space at boot to show)"
+    elif [[ -n "$bl_timeout" ]]; then
+      status_ok "${detected_bl} detected (timeout: ${bl_timeout}s -> run Step 7 to hide menu)"
+    else
+      status_ok "${detected_bl} detected"
+    fi
+  elif [[ "$detected_bl" == "grub2" ]]; then
+    if command -v grub2-editenv >/dev/null 2>&1 && grub2-editenv - list 2>/dev/null | grep -q '^menu_auto_hide=1$'; then
+      status_ok "GRUB2 menu_auto_hide=1 active"
+    else
+      status_ok "GRUB2 detected (run Step 7 to hide boot menu)"
+    fi
+  fi
+
   # Step 8: Autologin
   echo "[Step 8] Display Manager Autologin (${DM_NAME})"
   if [[ "$DM_TYPE" == "gdm" ]]; then
@@ -3878,7 +3982,7 @@ step_preview_label() {
     4) echo "[4/8] Privileged zero-crash session switcher (${DM_NAME}) & sudoers" ;;
     5) echo "[5/8] Session-select, steamos-update & os-branch-select hooks" ;;
     6) echo "[6/8] Next-reboot session policy, autostart cleanup, launchers & optional Startup Movie" ;;
-    7) echo "[7/8] SELinux contexts (restorecon), GRUB polish & script validation" ;;
+    7) echo "[7/8] Bootloader menu hide (GRUB/systemd-boot), SELinux contexts & validation" ;;
     8) echo "[8/8] Display Manager autologin setup (${DM_NAME})" ;;
     *) echo "Step $1" ;;
   esac
