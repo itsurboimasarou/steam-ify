@@ -3155,6 +3155,267 @@ remove_gnome_quick_settings_extension() {
   echo ">>> Removed GNOME Quick Settings extension (${ext_dir})."
 }
 
+install_kde_plasma_tray_extension() {
+  local applet_id="me.steamify.gamingmode"
+  local applet_dir="/usr/share/plasma/plasmoids/${applet_id}"
+
+  mkdir -p "${applet_dir}/contents/ui"
+
+  cat <<'EOF' > "${applet_dir}/metadata.json"
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Steam-ify"
+      }
+    ],
+    "Category": "System Information",
+    "Description": "Taskbar indicator icon to switch to Steam Gaming Mode and choose the next-reboot session (Gaming Mode, Desktop Mode, or Last Entered Session).",
+    "EnabledByDefault": true,
+    "Icon": "input-gaming",
+    "Id": "me.steamify.gamingmode",
+    "License": "MIT",
+    "Name": "Gaming Mode",
+    "Version": "1.0"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "X-Plasma-NotificationArea": "true",
+  "X-Plasma-NotificationAreaCategory": "SystemServices"
+}
+EOF
+
+  cat <<'EOF' > "${applet_dir}/contents/ui/main.qml"
+import QtQuick
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.components as PlasmaComponents3
+import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.extras as PlasmaExtras
+import org.kde.plasma.plasma5support as Plasma5Support
+import org.kde.plasma.plasmoid
+
+PlasmoidItem {
+    id: root
+
+    property string bootMode: "gaming"
+    readonly property string readBootModeCmd: "cat /etc/steamos-boot-mode.conf 2>/dev/null || echo BOOT_MODE=gaming"
+    readonly property string helperPrefix: "/usr/bin/sudo -n /usr/local/libexec/steamos-session-helper set-boot-mode "
+
+    Plasmoid.icon: "input-gaming"
+    Plasmoid.status: PlasmaCore.Types.ActiveStatus
+
+    toolTipMainText: "Gaming Mode"
+    toolTipSubText: "Next reboot: " + bootModeLabel(bootMode)
+
+    function bootModeLabel(mode) {
+        if (mode === "desktop") return "Desktop Mode";
+        if (mode === "last") return "Last Entered Session";
+        return "Gaming Mode";
+    }
+
+    function refreshBootMode() {
+        executable.exec(readBootModeCmd);
+    }
+
+    function setBootMode(mode) {
+        executable.exec(helperPrefix + mode);
+    }
+
+    function launchGamingMode() {
+        root.expanded = false;
+        executable.exec("nohup /usr/local/bin/steamos-session-select gamescope >/dev/null 2>&1 &");
+    }
+
+    Plasma5Support.DataSource {
+        id: executable
+        engine: "executable"
+        connectedSources: []
+
+        onNewData: function(source, data) {
+            var stdout = data["stdout"] || "";
+            var exitCode = data["exit code"];
+            disconnectSource(source);
+
+            if (source === root.readBootModeCmd) {
+                var match = stdout.match(/^\s*BOOT_MODE\s*=\s*(gaming|desktop|last)\s*$/m);
+                root.bootMode = match ? match[1] : "gaming";
+            } else if (source.indexOf(root.helperPrefix) === 0) {
+                if (exitCode === 0) {
+                    var applied = source.substring(root.helperPrefix.length).trim();
+                    if (applied === "gaming" || applied === "desktop" || applied === "last") {
+                        root.bootMode = applied;
+                    }
+                } else {
+                    root.refreshBootMode();
+                }
+            }
+        }
+
+        function exec(cmd) {
+            disconnectSource(cmd);
+            connectSource(cmd);
+        }
+    }
+
+    Component.onCompleted: refreshBootMode()
+    onExpandedChanged: {
+        if (expanded) {
+            refreshBootMode();
+        }
+    }
+
+    compactRepresentation: MouseArea {
+        id: compactRoot
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+
+        onClicked: function(mouse) {
+            if (mouse.button === Qt.MiddleButton) {
+                root.launchGamingMode();
+            } else {
+                root.expanded = !root.expanded;
+            }
+        }
+
+        Kirigami.Icon {
+            anchors.fill: parent
+            source: "input-gaming"
+            active: compactRoot.containsMouse || root.expanded
+        }
+    }
+
+    fullRepresentation: PlasmaExtras.Representation {
+        id: fullRep
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 15
+        Layout.preferredWidth: Kirigami.Units.gridUnit * 17
+        Layout.minimumHeight: contentColumn.implicitHeight + (header ? header.implicitHeight : 0) + Kirigami.Units.largeSpacing * 3
+        Layout.preferredHeight: contentColumn.implicitHeight + (header ? header.implicitHeight : 0) + Kirigami.Units.largeSpacing * 3
+
+        collapseMarginsHint: true
+
+        header: PlasmaExtras.PlasmoidHeading {
+            RowLayout {
+                anchors.fill: parent
+                spacing: Kirigami.Units.smallSpacing
+
+                Kirigami.Icon {
+                    source: "input-gaming"
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+
+                    Kirigami.Heading {
+                        level: 4
+                        text: "Gaming Mode"
+                        Layout.fillWidth: true
+                    }
+
+                    PlasmaComponents3.Label {
+                        text: "Next reboot: " + root.bootModeLabel(root.bootMode)
+                        opacity: 0.75
+                        font: Kirigami.Theme.smallFont
+                        Layout.fillWidth: true
+                    }
+                }
+            }
+        }
+
+        ColumnLayout {
+            id: contentColumn
+            anchors.fill: parent
+            anchors.margins: Kirigami.Units.smallSpacing
+            spacing: Kirigami.Units.smallSpacing
+
+            PlasmaComponents3.Button {
+                Layout.fillWidth: true
+                text: "Switch to Gaming Mode Now"
+                icon.name: "input-gaming"
+                highlighted: true
+                onClicked: root.launchGamingMode()
+            }
+
+            Kirigami.Separator {
+                Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                Layout.bottomMargin: Kirigami.Units.smallSpacing
+            }
+
+            PlasmaComponents3.Label {
+                text: "Next Reboot Session"
+                font.bold: true
+                opacity: 0.8
+                Layout.leftMargin: Kirigami.Units.smallSpacing
+            }
+
+            Repeater {
+                model: [
+                    { id: "gaming",  label: "Gaming Mode",          icon: "input-gaming" },
+                    { id: "desktop", label: "Desktop Mode",         icon: "computer" },
+                    { id: "last",    label: "Last Entered Session", icon: "view-refresh" }
+                ]
+
+                delegate: PlasmaComponents3.ItemDelegate {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    highlighted: root.bootMode === modelData.id
+                    onClicked: root.setBootMode(modelData.id)
+
+                    contentItem: RowLayout {
+                        spacing: Kirigami.Units.smallSpacing
+
+                        Kirigami.Icon {
+                            source: modelData.icon
+                            Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                            Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                        }
+
+                        PlasmaComponents3.Label {
+                            text: modelData.label
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                        }
+
+                        Kirigami.Icon {
+                            source: "checkmark"
+                            visible: root.bootMode === modelData.id
+                            Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                            Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+EOF
+
+  chown -R root:root "$applet_dir"
+  chmod 0755 "$applet_dir" "${applet_dir}/contents" "${applet_dir}/contents/ui"
+  chmod 0644 "${applet_dir}/metadata.json" "${applet_dir}/contents/ui/main.qml"
+  safe_restorecon -RFv "$applet_dir"
+
+  echo ">>> Installed KDE Plasma 6 taskbar indicator applet (${applet_dir})."
+  echo "    (Left-click opens Switch to Gaming Mode + Next Reboot Session selector; middle-click switches immediately.)"
+  echo "    (If KDE Plasma is already running, log out/in or reboot once for the System Tray indicator icon to appear.)"
+}
+
+remove_kde_plasma_tray_extension() {
+  local applet_id="me.steamify.gamingmode"
+  local applet_dir="/usr/share/plasma/plasmoids/${applet_id}"
+  rm -rf "$applet_dir"
+  local appletsrc="${USER_HOME}/.config/plasma-org.kde.plasma.desktop-appletsrc"
+  if [[ -f "$appletsrc" ]] && grep -q "$applet_id" "$appletsrc" 2>/dev/null; then
+    sed -i -E "s/,?${applet_id}//g; s/=,+/=/g" "$appletsrc"
+    chown "${TARGET_USER}:${TARGET_USER}" "$appletsrc" 2>/dev/null || true
+  fi
+  echo ">>> Removed KDE Plasma taskbar indicator applet (${applet_dir})."
+}
+
 read_boot_mode() {
   local bm="gaming"
   if [[ -f /etc/steamos-boot-mode.conf ]]; then
@@ -3323,6 +3584,28 @@ EOF
     cp "${apps_dir}/return-to-gaming-mode.desktop" "${desktop_dir}/return-to-gaming-mode.desktop"
     chmod 0755 "${desktop_dir}/return-to-gaming-mode.desktop"
     chown "${TARGET_USER}:${TARGET_USER}" "${desktop_dir}/return-to-gaming-mode.desktop"
+
+    echo ""
+    echo ">>> Optional: KDE Plasma 6 Taskbar Indicator Applet (me.steamify.gamingmode)"
+    echo "    Adds a Gaming Mode indicator icon to the KDE taskbar System Tray with a popup to"
+    echo "    switch to Gaming Mode now or choose the Next Reboot Session (Gaming / Desktop / Last)."
+    echo "    (If skipped, you can still use the 'Return to Gaming Mode' desktop/menu shortcut.)"
+    read -rp "Install the custom KDE Plasma taskbar indicator applet? [Y/n]: " INSTALL_KDE_EXT
+    INSTALL_KDE_EXT="${INSTALL_KDE_EXT:-y}"
+    if [[ "${INSTALL_KDE_EXT,,}" == "y" ]]; then
+      install_kde_plasma_tray_extension
+    else
+      if [[ -d /usr/share/plasma/plasmoids/me.steamify.gamingmode ]]; then
+        read -rp "Remove the previously installed KDE Plasma taskbar indicator applet? [y/N]: " REMOVE_KDE_EXT
+        if [[ "${REMOVE_KDE_EXT,,}" == "y" ]]; then
+          remove_kde_plasma_tray_extension
+        else
+          echo ">>> Keeping existing KDE Plasma taskbar indicator applet as-is."
+        fi
+      else
+        echo ">>> Skipping KDE Plasma taskbar indicator applet (use the 'Return to Gaming Mode' shortcut)."
+      fi
+    fi
   elif [[ "$DE_TYPE" == "gnome" ]]; then
     echo ""
     echo ">>> Optional: GNOME Quick Settings 'Gaming Mode' extension (return-to-gaming-mode@steam-ify)"
@@ -3618,6 +3901,7 @@ step_7_selinux_and_validate() {
     /usr/share/wayland-sessions \
     /usr/share/gamescope-session-plus \
     /usr/share/gnome-shell/extensions/return-to-gaming-mode@steam-ify \
+    /usr/share/plasma/plasmoids/me.steamify.gamingmode \
     /usr/lib/systemd/user/gamescope-session-plus@.service
 
   if [[ "$USE_WAYLAND_BYPASS" == "1" && -f /usr/local/libexec/steamos-nested-gamescope ]]; then
@@ -3948,6 +4232,12 @@ run_health_check() {
       status_ok "GNOME Quick Settings 'Gaming Mode' extension installed (optional)"
     else
       status_ok "GNOME Quick Settings 'Gaming Mode' extension not installed (optional; redo Step 6 to add)"
+    fi
+  elif [[ "$DE_TYPE" == "kde" ]]; then
+    if [[ -f /usr/share/plasma/plasmoids/me.steamify.gamingmode/contents/ui/main.qml ]]; then
+      status_ok "KDE Plasma taskbar indicator applet installed (optional)"
+    else
+      status_ok "KDE Plasma taskbar indicator applet not installed (optional; redo Step 6 to add)"
     fi
   fi
   local movies_dir="${USER_HOME}/.local/share/Steam/config/uioverrides/movies"

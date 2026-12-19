@@ -461,6 +461,15 @@ if [[ -d "${R}/usr/share/gnome-shell/extensions/return-to-gaming-mode@steam-ify"
   rm -rfv "${R}/usr/share/gnome-shell/extensions/return-to-gaming-mode@steam-ify"
 fi
 
+if [[ -d "${R}/usr/share/plasma/plasmoids/me.steamify.gamingmode" ]]; then
+  rm -rfv "${R}/usr/share/plasma/plasmoids/me.steamify.gamingmode"
+  APPLETSRC="${USER_HOME}/.config/plasma-org.kde.plasma.desktop-appletsrc"
+  if [[ -f "$APPLETSRC" ]] && grep -q 'me.steamify.gamingmode' "$APPLETSRC" 2>/dev/null; then
+    sed -i -E 's/,?me\.steamify\.gamingmode//g; s/=,+/=/g' "$APPLETSRC"
+    [[ "$OFFLINE_ROOT" == "0" && -n "${TARGET_USER:-}" ]] && chown "${TARGET_USER}:${TARGET_USER}" "$APPLETSRC" 2>/dev/null || true
+  fi
+fi
+
 echo -e "\n[3/6] Removing Gamescope session packages / ChimeraOS files..."
 BAZZITE_PKGS=()
 for pkg in gamescope-session-steam gamescope-session-plus; do

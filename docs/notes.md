@@ -8,6 +8,7 @@
 - [Intel GPUs (iGPU-Only, Hybrid & Dual-Intel Arc)](#intel-gpus-igpu-only-hybrid--dual-intel-arc)
 - [AMD Advantage / Dual-AMD Hybrid Systems](#amd-advantage--dual-amd-hybrid-systems-eg-rog-zephyrus-g14-2022-framework-16)
 - [GNOME / GDM Notes](#gnome--gdm-notes)
+- [KDE Plasma Notes](#kde-plasma-notes)
 - [Custom Startup Movie](#custom-startup-movie)
 
 ---
@@ -46,6 +47,9 @@ Steam-ify handles Intel systems cleanly:
 - **Slower Gamescope transition than KDE:** Loading or switching into Steam Gaming Mode (Gamescope) on GNOME/GDM may take noticeably longer than on KDE Plasma (GDM needs extra time to tear down GNOME session targets and hand off the display). Wait for at least 30 seconds to 1+ minute(s) on a blank screen at first load before assuming it froze.
 - **Return to Gaming Mode** is added as an app entry in the GNOME App Grid (`~/.local/share/applications/`, where you can pin it to your Dash), plus an **optional** **Gaming Mode** control directly in the **GNOME Quick Settings control menu** (top-right panel, prompted in Step 6 via the *custom-built extension* in script — click the button to launch Gamescope immediately, or expand its submenu arrow to choose the next-reboot session: **Gaming Mode**, **Desktop Mode**, or **Last Entered Session**).
 - Under passwordless autologin, GNOME Keyring stays locked until unlocked manually in Desktop Mode (Steam is unaffected because it stores its own session token in `~/.local/share/Steam/local.vdf`).
+
+## KDE Plasma Notes
+- **Return to Gaming Mode** is added to both the Desktop (`~/Desktop/return-to-gaming-mode.desktop`) and Application Menu, plus an **optional** **Gaming Mode** taskbar indicator applet (`me.steamify.gamingmode`, prompted in Step 6) that lives in the KDE Plasma 6 System Tray — left-click the gamepad icon to switch to Gaming Mode immediately or pick the next-reboot session (**Gaming Mode**, **Desktop Mode**, or **Last Entered Session**), or middle-click to jump straight into Gaming Mode.
 
 ## Custom Startup Movie
 - Step 6 of Steam-ify installation (also re-runnable anytime via Repair Mode `[6]`) lets you keep **Steam's default startup movie** or install and apply a **custom `.webm` startup movie** via `~/.local/share/Steam/config/uioverrides/movies/` + Steam's `config.vdf`.
