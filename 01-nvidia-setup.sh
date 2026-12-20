@@ -346,7 +346,7 @@ install_nvidia_fedora() {
   echo -e "\n[4/6] Select NVIDIA driver branch:"
   echo "  1) Mainline proprietary (akmod-nvidia)        - Turing / RTX 20xx+ (or older Fedora)"
   echo "  2) Open kernel modules  (akmod-nvidia-open)   - Turing / RTX 20xx+ (GSP GPUs only)"
-  echo "  3) Legacy 580xx         (akmod-nvidia-580xx)  - Pascal / Maxwell (e.g. Precision 7530 Quadro P1000/P2000/P3200)"
+  echo "  3) Legacy 580xx         (akmod-nvidia-580xx)  - Pascal / Maxwell (a.k.a GTX 10 / 900 series)"
   read -rp "Choose [1-3]: " CHOICE
 
   local pkgs=()
