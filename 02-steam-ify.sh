@@ -3175,9 +3175,9 @@ install_kde_plasma_tray_extension() {
     "EnabledByDefault": true,
     "Icon": "input-gaming",
     "Id": "me.steamify.gamingmode",
-    "License": "MIT",
+    "License": "MITNC-1.0",
     "Name": "Gaming Mode",
-    "Version": "1.0"
+    "Version": "1.1"
   },
   "X-Plasma-API-Minimum-Version": "6.0",
   "X-Plasma-NotificationArea": "true",
@@ -3202,7 +3202,7 @@ PlasmoidItem {
     readonly property string readBootModeCmd: "cat /etc/steamos-boot-mode.conf 2>/dev/null || echo BOOT_MODE=gaming"
     readonly property string helperPrefix: "/usr/bin/sudo -n /usr/local/libexec/steamos-session-helper set-boot-mode "
 
-    Plasmoid.icon: "input-gaming"
+    Plasmoid.icon: "input-gaming-symbolic"
     Plasmoid.status: PlasmaCore.Types.ActiveStatus
 
     toolTipMainText: "Gaming Mode"
@@ -3280,113 +3280,305 @@ PlasmoidItem {
 
         Kirigami.Icon {
             anchors.fill: parent
-            source: "input-gaming"
+            source: "input-gaming-symbolic"
+            fallback: "input-gaming"
             active: compactRoot.containsMouse || root.expanded
         }
     }
 
     fullRepresentation: PlasmaExtras.Representation {
         id: fullRep
-        Layout.minimumWidth: Kirigami.Units.gridUnit * 15
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 17
-        Layout.minimumHeight: contentColumn.implicitHeight + (header ? header.implicitHeight : 0) + Kirigami.Units.largeSpacing * 3
-        Layout.preferredHeight: contentColumn.implicitHeight + (header ? header.implicitHeight : 0) + Kirigami.Units.largeSpacing * 3
+        readonly property bool inSystemTray: Boolean(Plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentDrawsPlasmoidHeading)
+
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 16
+        Layout.preferredWidth: Kirigami.Units.gridUnit * 18
+        Layout.minimumHeight: contentColumn.implicitHeight
+            + (header && header.visible ? header.implicitHeight : 0)
+            + (footer && footer.visible ? footer.implicitHeight : 0)
+            + Kirigami.Units.largeSpacing * 2
+        Layout.preferredHeight: Layout.minimumHeight
 
         collapseMarginsHint: true
 
         header: PlasmaExtras.PlasmoidHeading {
-            RowLayout {
-                anchors.fill: parent
+            visible: !fullRep.inSystemTray
+
+            contentItem: RowLayout {
                 spacing: Kirigami.Units.smallSpacing
 
                 Kirigami.Icon {
-                    source: "input-gaming"
-                    Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-                    Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                    source: "input-gaming-symbolic"
+                    fallback: "input-gaming"
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
                 }
 
-                ColumnLayout {
+                Kirigami.Heading {
+                    level: 4
+                    text: "Gaming Mode"
                     Layout.fillWidth: true
-                    spacing: 0
-
-                    Kirigami.Heading {
-                        level: 4
-                        text: "Gaming Mode"
-                        Layout.fillWidth: true
-                    }
-
-                    PlasmaComponents3.Label {
-                        text: "Next reboot: " + root.bootModeLabel(root.bootMode)
-                        opacity: 0.75
-                        font: Kirigami.Theme.smallFont
-                        Layout.fillWidth: true
-                    }
                 }
             }
         }
 
-        ColumnLayout {
-            id: contentColumn
-            anchors.fill: parent
-            anchors.margins: Kirigami.Units.smallSpacing
-            spacing: Kirigami.Units.smallSpacing
+        footer: PlasmaExtras.PlasmoidHeading {
+            position: PlasmaExtras.PlasmoidHeading.Footer
 
-            PlasmaComponents3.Button {
-                Layout.fillWidth: true
-                text: "Switch to Gaming Mode Now"
-                icon.name: "input-gaming"
-                highlighted: true
-                onClicked: root.launchGamingMode()
-            }
+            contentItem: RowLayout {
+                spacing: Kirigami.Units.smallSpacing
 
-            Kirigami.Separator {
-                Layout.fillWidth: true
-                Layout.topMargin: Kirigami.Units.smallSpacing
-                Layout.bottomMargin: Kirigami.Units.smallSpacing
-            }
+                Kirigami.Icon {
+                    source: "help-about-symbolic"
+                    fallback: "help-about"
+                    opacity: 0.65
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                }
 
-            PlasmaComponents3.Label {
-                text: "Next Reboot Session"
-                font.bold: true
-                opacity: 0.8
-                Layout.leftMargin: Kirigami.Units.smallSpacing
-            }
-
-            Repeater {
-                model: [
-                    { id: "gaming",  label: "Gaming Mode",          icon: "input-gaming" },
-                    { id: "desktop", label: "Desktop Mode",         icon: "computer" },
-                    { id: "last",    label: "Last Entered Session", icon: "view-refresh" }
-                ]
-
-                delegate: PlasmaComponents3.ItemDelegate {
-                    required property var modelData
+                PlasmaComponents3.Label {
+                    text: "Middle-click tray icon to switch immediately"
+                    font: Kirigami.Theme.smallFont
+                    opacity: 0.65
+                    elide: Text.ElideRight
                     Layout.fillWidth: true
-                    highlighted: root.bootMode === modelData.id
-                    onClicked: root.setBootMode(modelData.id)
+                }
+            }
+        }
+
+        contentItem: Item {
+            ColumnLayout {
+                id: contentColumn
+                anchors {
+                    fill: parent
+                    margins: Kirigami.Units.largeSpacing
+                }
+                spacing: Kirigami.Units.largeSpacing
+
+                PlasmaComponents3.ItemDelegate {
+                    id: launchButton
+                    Layout.fillWidth: true
+                    topInset: 0
+                    bottomInset: 0
+                    leftInset: 0
+                    rightInset: 0
+                    topPadding: Kirigami.Units.largeSpacing
+                    bottomPadding: Kirigami.Units.largeSpacing
+                    leftPadding: Kirigami.Units.largeSpacing
+                    rightPadding: Kirigami.Units.largeSpacing
+                    hoverEnabled: true
+                    onClicked: root.launchGamingMode()
+
+                    background: Rectangle {
+                        radius: Kirigami.Units.smallSpacing
+                        color: launchButton.down
+                            ? Qt.alpha(Kirigami.Theme.highlightColor, 0.38)
+                            : (launchButton.hovered || launchButton.activeFocus
+                                ? Qt.alpha(Kirigami.Theme.highlightColor, 0.28)
+                                : Qt.alpha(Kirigami.Theme.highlightColor, 0.16))
+                        border.width: 1
+                        border.color: launchButton.hovered || launchButton.activeFocus
+                            ? Kirigami.Theme.highlightColor
+                            : Qt.alpha(Kirigami.Theme.highlightColor, 0.55)
+
+                        Behavior on color {
+                            ColorAnimation { duration: Kirigami.Units.shortDuration }
+                        }
+                        Behavior on border.color {
+                            ColorAnimation { duration: Kirigami.Units.shortDuration }
+                        }
+                    }
 
                     contentItem: RowLayout {
-                        spacing: Kirigami.Units.smallSpacing
+                        spacing: Kirigami.Units.largeSpacing
 
                         Kirigami.Icon {
-                            source: modelData.icon
+                            source: "input-gaming-symbolic"
+                            fallback: "input-gaming"
+                            Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+                            Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                            Layout.alignment: Qt.AlignVCenter
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+
+                            PlasmaComponents3.Label {
+                                text: "Switch to Gaming Mode Now"
+                                font.bold: true
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+
+                            PlasmaComponents3.Label {
+                                text: "Launch Steam Gamescope immediately"
+                                font: Kirigami.Theme.smallFont
+                                opacity: 0.75
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                        }
+
+                        Kirigami.Icon {
+                            source: "go-next-symbolic"
+                            fallback: "go-next"
+                            opacity: launchButton.hovered ? 1.0 : 0.7
                             Layout.preferredWidth: Kirigami.Units.iconSizes.small
                             Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                            Layout.alignment: Qt.AlignVCenter
+                        }
+                    }
+                }
+
+                Kirigami.Separator {
+                    Layout.fillWidth: true
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: Kirigami.Units.smallSpacing
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Kirigami.Units.smallSpacing
+                        Layout.rightMargin: Kirigami.Units.smallSpacing
+                        spacing: 2
+
+                        Kirigami.Heading {
+                            level: 5
+                            text: "Next Reboot Session"
+                            Layout.fillWidth: true
                         }
 
                         PlasmaComponents3.Label {
-                            text: modelData.label
-                            Layout.fillWidth: true
+                            text: "Session loaded automatically on next boot"
+                            font: Kirigami.Theme.smallFont
+                            opacity: 0.65
                             elide: Text.ElideRight
-                        }
-
-                        Kirigami.Icon {
-                            source: "checkmark"
-                            visible: root.bootMode === modelData.id
-                            Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                            Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                            Layout.fillWidth: true
                         }
                     }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: Kirigami.Units.smallSpacing
+
+                        Repeater {
+                            model: [
+                                {
+                                    id: "gaming",
+                                    label: "Gaming Mode",
+                                    description: "Boot directly into Steam Gamescope",
+                                    icon: "input-gaming-symbolic",
+                                    fallback: "input-gaming"
+                                },
+                                {
+                                    id: "desktop",
+                                    label: "Desktop Mode",
+                                    description: "Boot directly into KDE Plasma desktop",
+                                    icon: "computer-symbolic",
+                                    fallback: "computer"
+                                },
+                                {
+                                    id: "last",
+                                    label: "Last Entered Session",
+                                    description: "Remember whichever session you used last",
+                                    icon: "view-refresh-symbolic",
+                                    fallback: "view-refresh"
+                                }
+                            ]
+
+                            delegate: PlasmaComponents3.ItemDelegate {
+                                id: modeItem
+                                required property var modelData
+                                readonly property bool isSelected: root.bootMode === modelData.id
+
+                                Layout.fillWidth: true
+                                topInset: 0
+                                bottomInset: 0
+                                leftInset: 0
+                                rightInset: 0
+                                topPadding: Kirigami.Units.smallSpacing * 1.5
+                                bottomPadding: Kirigami.Units.smallSpacing * 1.5
+                                leftPadding: Kirigami.Units.largeSpacing
+                                rightPadding: Kirigami.Units.largeSpacing
+                                hoverEnabled: true
+                                onClicked: root.setBootMode(modelData.id)
+
+                                background: Rectangle {
+                                    radius: Kirigami.Units.smallSpacing
+                                    color: modeItem.isSelected
+                                        ? Qt.alpha(Kirigami.Theme.highlightColor, modeItem.hovered ? 0.28 : 0.20)
+                                        : (modeItem.down
+                                            ? Qt.alpha(Kirigami.Theme.highlightColor, 0.22)
+                                            : (modeItem.hovered
+                                                ? Qt.alpha(Kirigami.Theme.textColor, 0.08)
+                                                : "transparent"))
+                                    border.width: 1
+                                    border.color: modeItem.isSelected
+                                        ? Kirigami.Theme.highlightColor
+                                        : (modeItem.hovered
+                                            ? Qt.alpha(Kirigami.Theme.textColor, 0.14)
+                                            : "transparent")
+
+                                    Behavior on color {
+                                        ColorAnimation { duration: Kirigami.Units.shortDuration }
+                                    }
+                                    Behavior on border.color {
+                                        ColorAnimation { duration: Kirigami.Units.shortDuration }
+                                    }
+                                }
+
+                                contentItem: RowLayout {
+                                    spacing: Kirigami.Units.largeSpacing
+
+                                    Kirigami.Icon {
+                                        source: modeItem.modelData.icon
+                                        fallback: modeItem.modelData.fallback
+                                        Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                                        Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                                        Layout.alignment: Qt.AlignVCenter
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 1
+
+                                        PlasmaComponents3.Label {
+                                            text: modeItem.modelData.label
+                                            font.bold: modeItem.isSelected
+                                            elide: Text.ElideRight
+                                            Layout.fillWidth: true
+                                        }
+
+                                        PlasmaComponents3.Label {
+                                            text: modeItem.modelData.description
+                                            font: Kirigami.Theme.smallFont
+                                            opacity: 0.70
+                                            elide: Text.ElideRight
+                                            Layout.fillWidth: true
+                                        }
+                                    }
+
+                                    Kirigami.Icon {
+                                        source: "checkmark"
+                                        opacity: modeItem.isSelected ? 1.0 : 0.0
+                                        Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                                        Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                                        Layout.alignment: Qt.AlignVCenter
+
+                                        Behavior on opacity {
+                                            NumberAnimation { duration: Kirigami.Units.shortDuration }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Item {
+                    Layout.fillHeight: true
                 }
             }
         }

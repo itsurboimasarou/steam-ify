@@ -52,6 +52,9 @@ and type `1` to start the installation. Follow through the guidance steps in the
 - Choose between **Gaming Mode** (default), **Desktop Mode**, or **Return to last entered session** (`/etc/steamos-boot-mode.conf`, changeable anytime via `--repair` Step 6).
 - *Note:* On a 1st-time install with **Return to last entered session** (and autologin enabled), the first reboot will boot into Gamescope first — session remembrance takes effect after that first reboot.
 
+**Post-install notice**
+First boot would absolutely took a very long time to load, especially with NVIDIA. Be patience & wait about 2-5 mins (depend on system) for the compositor to done initializing for the first time load. If it doesn't boot for over 5 minutes, try uninstall & reinstall again before reporting an issue
+
 To uninstall, run the uninstaller script with
 ```
 sudo bash 00-steam-ify-remove.sh
