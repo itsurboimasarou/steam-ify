@@ -1,0 +1,106 @@
+# Allow standard search engines, disallow internal/proxy endpoints,
+# and opt out of AI training and AI input/grounding signals.
+User-agent: *
+Content-Signal: search=yes, ai-train=no, ai-input=no
+Allow: /
+Disallow: /api/
+Disallow: /__/auth/
+Disallow: /modules/
+Disallow: /server-apps/
+Disallow: /admin
+
+# ── Block all AI, LLM, and autonomous agent crawlers ──
+
+# OpenAI
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: Operator
+Disallow: /
+
+# Anthropic
+User-agent: ClaudeBot
+User-agent: Claude-Web
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: anthropic-ai
+Disallow: /
+
+# Google AI (does not block Googlebot Search)
+User-agent: Google-Extended
+User-agent: GoogleOther
+User-agent: GoogleOther-Image
+User-agent: GoogleOther-Video
+User-agent: Google-CloudVertexBot
+Disallow: /
+
+# Apple AI (does not block Applebot Search)
+User-agent: Applebot-Extended
+Disallow: /
+
+# Meta
+User-agent: Meta-ExternalAgent
+User-agent: Meta-ExternalFetcher
+User-agent: FacebookBot
+Disallow: /
+
+# Perplexity
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+Disallow: /
+
+# Amazon
+User-agent: Amazonbot
+User-agent: NovaAct
+Disallow: /
+
+# Mistral / Cohere / xAI / DeepSeek / DuckDuckGo AI / You / Phind
+User-agent: MistralAI-User
+User-agent: cohere-ai
+User-agent: cohere-training-data-crawler
+User-agent: GrokBot
+User-agent: xAI-Grok
+User-agent: DeepSeekBot
+User-agent: DuckAssistBot
+User-agent: YouBot
+User-agent: PhindBot
+Disallow: /
+
+# ByteDance / Huawei / Baidu / Yandex AI
+User-agent: Bytespider
+User-agent: TikTokSpider
+User-agent: PetalBot
+User-agent: PanguBot
+User-agent: YandexAdditional
+User-agent: YandexAdditionalBot
+Disallow: /
+
+# Common Crawl, dataset harvesters & agentic scrapers
+User-agent: CCBot
+User-agent: AI2Bot
+User-agent: Ai2Bot-Dolma
+User-agent: Diffbot
+User-agent: FirecrawlAgent
+User-agent: Manus-User
+User-agent: Devin
+User-agent: Omgili
+User-agent: Omgilibot
+User-agent: Webz.io
+User-agent: Webzio-Extended
+User-agent: Timpibot
+User-agent: Kangaroo Bot
+User-agent: ImagesiftBot
+User-agent: img2dataset
+User-agent: ICC-Crawler
+User-agent: Scrapy
+User-agent: VelenPublicWebCrawler
+User-agent: LinerBot
+User-agent: MyCentralAIScraperBot
+User-agent: Brightbot 1.0
+User-agent: iaskspider/2.0
+User-agent: ISSCyberRiskCrawler
+User-agent: ShapBot
+User-agent: Sidetrade indexer bot
+User-agent: Thinkbot
+User-agent: WRTNBot
+Disallow: /

@@ -1,18 +1,30 @@
+<div align="center">
+
 # Steam-ify
 
-Transform your boring Fedora / openSUSE single desktop environment into SteamOS-like behaviour, compatible with KDE Plasma or GNOME. It also included an NVIDIA driver setup for ease to go, without having time wasted.
+**Turn your Fedora or openSUSE desktop into a SteamOS-like Gaming Mode experience**
 
-## Table of Contents
+Compatible with **KDE Plasma 6** & **GNOME 46+** with automated NVIDIA driver setup and multi-SSD auto-mounting included.
 
-- [How to install](#how-to-install)
-  - [Main](#main)
-  - [NVIDIA driver setup & installation](#for-nvidia-users-only-nvidia-driver-setup--installation)
-  - [Auto-mount multiple SSDs](#auto-mount-multiple-ssds)
-- [Emergency Recovery & troubleshooting (TTY)](#emergency-recovery--troubleshooting-tty)
-- [Testing Matrix](#testing-matrix)
-- [FAQ](#faq)
-- [Credits](#credits)
+<p>
+  <a href="docs/requirements.md#fedora"><img src="https://img.shields.io/badge/Fedora-40%2B-51A2DA?style=for-the-badge&logo=fedora&logoColor=white" alt="Fedora 40+" /></a>
+  <a href="docs/requirements.md#opensuse"><img src="https://img.shields.io/badge/openSUSE-Tumbleweed%20%7C%20Slowroll-73BA25?style=for-the-badge&logo=opensuse&logoColor=white" alt="openSUSE Tumbleweed / Slowroll" /></a>
+  <a href="docs/requirements.md#desktop-environments"><img src="https://img.shields.io/badge/KDE%20Plasma-6.x-1D99F3?style=for-the-badge&logo=kdeplasma&logoColor=white" alt="KDE Plasma 6.x" /></a>
+  <a href="docs/requirements.md#desktop-environments"><img src="https://img.shields.io/badge/GNOME-46%2B-4A86CF?style=for-the-badge&logo=gnome&logoColor=white" alt="GNOME 46+" /></a>
+</p>
 
+<p>
+  <img src="https://img.shields.io/badge/Shell-Bash-4EAA25?style=for-the-badge&logo=gnubash&logoColor=white" alt="Bash" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-red?style=for-the-badge" alt="License: MITNC-1.0" /></a>
+</p>
+
+[How to Install](#how-to-install) • [Recovery](#emergency-recovery--troubleshooting-tty) • [Testing Matrix](#testing-matrix) • [FAQ](#faq) • [License](#license)
+
+</div>
+
+---
+
+> [!IMPORTANT]
 > **Before installing**, please check:
 > - **[Supported Platforms & Hardware Requirements](docs/requirements.md)** — supported Fedora/openSUSE versions, KDE/GNOME requirements, VM/WSL limitations, and GPU requirements.
 > - **[Hardware & Desktop Notes](docs/notes.md)** — NVIDIA overlay/mitigation notes, Intel hybrid/Arc/i915 guidance, AMD Advantage routing, GNOME Quick Settings notes, and custom startup movies.
@@ -129,3 +141,7 @@ Not for now, arm64 is more difficult & I just don't have a proper device for tes
 - **[RPM Fusion](https://rpmfusion.org/)** — Native Steam and NVIDIA `akmods` packages for Fedora.
 - **[KDE Plasma](https://kde.org/)**, **[GNOME](https://www.gnome.org/)**, **[Cage](https://github.com/cage-kiosk/cage)**, **[Fedora](https://fedoraproject.org/)**, and **[openSUSE Tumbleweed](https://get.opensuse.org/tumbleweed/)** — The desktop, compositor, and distro ecosystems this project builds on.
 - **Gemma 4 (LLM)** — Script rebasement & fix-ups
+
+## License
+
+This project is licensed under the **[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)** (`LicenseRef-MITNC-1.0`) — permissive MIT-style terms for everyone except Anthropic, PBC and its affiliates/crawlers. See [`LICENSE`](LICENSE) for full terms and [`robots.txt`](robots.txt) for crawler opt-out rules.
