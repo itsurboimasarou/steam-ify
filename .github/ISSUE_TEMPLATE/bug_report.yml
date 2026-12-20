@@ -1,0 +1,112 @@
+name: Bug Report
+description: Report a bug or issue with Steam-ify (Gaming Mode, installer, NVIDIA setup, sleep/wake, etc.)
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! Before submitting, please check the [Supported Platforms & Hardware Requirements](https://github.com/itsurboimasarou/steam-ify/blob/firefly/docs/requirements.md) and [Hardware & Desktop Notes](https://github.com/itsurboimasarou/steam-ify/blob/firefly/docs/notes.md) to make sure your setup isn't a known limitation.
+
+  - type: dropdown
+    id: distro
+    attributes:
+      label: Distribution
+      description: Which Linux distribution are you running?
+      options:
+        - Fedora
+        - openSUSE Tumbleweed
+        - openSUSE Slowroll
+        - openSUSE Leap
+    validations:
+      required: true
+
+  - type: input
+    id: distro_version
+    attributes:
+      label: Distribution Version
+      description: "Required — for **Fedora**, specify the exact version (e.g., `Fedora 45`, `Fedora 44`, `Fedora 43`). For **openSUSE Leap**, include the version (e.g., `Leap 16.0`). For Tumbleweed/Slowroll, enter `Rolling` or snapshot date."
+      placeholder: "e.g., Fedora 45"
+    validations:
+      required: true
+
+  - type: input
+    id: de_version
+    attributes:
+      label: Desktop Environment & Version
+      description: "Specify your Desktop Environment (KDE Plasma / GNOME), its version, and Display Manager if known (Plasma Login / SDDM / GDM)."
+      placeholder: "e.g., KDE Plasma 6.6 (Plasma Login) or GNOME 49 (GDM)"
+    validations:
+      required: true
+
+  - type: input
+    id: gpu_info
+    attributes:
+      label: GPU, Driver & Mode (Optional)
+      description: "Your GPU model(s), driver (NVIDIA version / Mesa / i915 / xe), and mode (Standalone Gamescope vs. Nested Wayland, Hybrid vs. dGPU-only)."
+      placeholder: "e.g., NVIDIA GTX 1080 Ti (580xx), dGPU-only, Standalone Gamescope"
+    validations:
+      required: false
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: A clear and concise description of what went wrong and what you expected to happen.
+      placeholder: Describe the issue here...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: List the exact steps to reproduce the behaviour (including which script/option you chose, if relevant).
+      placeholder: |
+        1. Install Steam-ify with ...
+        2. Boot into Gaming Mode
+        3. Put the device to sleep / open ...
+        4. Observe ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots, Video, or Captured Behaviour (Optional)
+      description: Drag and drop any screenshots or short videos (phone recordings of black screens/glitches are fine), or describe any visual/audio behaviour you observed.
+      placeholder: Drag & drop images/videos here, or leave blank if not applicable.
+    validations:
+      required: false
+
+  - type: markdown
+    attributes:
+      value: |
+        ### How to Export Logs
+        Run this command in a terminal (or TTY via `Ctrl + Alt + F3`):
+        ```bash
+        journalctl -b -1 --no-pager > ~/steam-ify-log.txt
+        ```
+        - Use **`-b -1`** if the issue happened **before your last reboot** (e.g. black screen / forced reboot).
+        - Change `-b -1` to **`-b 0`** if the issue happened on your **current boot** without rebooting.
+        - If the file is missing kernel/system lines, prefix the command with `sudo`.
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Attached Log
+      description: Drag and drop your `steam-ify-log.txt` file directly into this box (or link a Gist/Pastebin).
+      placeholder: Drag & drop steam-ify-log.txt here...
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I have checked `docs/requirements.md` and `docs/notes.md` for known issues and hardware notes.
+          required: true
+        - label: I have attached `steam-ify-log.txt` (from the boot where the issue occurred).
+          required: true

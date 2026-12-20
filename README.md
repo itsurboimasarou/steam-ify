@@ -98,6 +98,15 @@ If autologin or Gaming Mode ever fails to start, press **`Ctrl + Alt + F3`**, lo
 
 Alternatively, you could run the Steam-ify remover script `00-steam-ify-remove.sh` to completely remove Steam-ify & restore your last backed-up state, or run the installer script again to redo the step.
 
+### Logs reporting
+Type this command
+```
+journalctl -b -1 --no-pager > ~/steam-ify-log.txt
+```
+(Change `-b -1` to `-b 0` if the issue happened on the current boot without rebooting.)
+
+Make sure to report to issue with a proper log attached, applied with the form in Issues
+
 ## Testing Matrix
 
 **Testing Device:** Dell Precision 7530

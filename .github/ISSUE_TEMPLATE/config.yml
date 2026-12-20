@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Supported Platforms & Hardware Requirements
+    url: https://github.com/itsurboimasarou/steam-ify/blob/firefly/docs/requirements.md
+    about: Check supported Fedora / openSUSE versions, DEs, and GPU requirements before opening an issue.
+  - name: Hardware & Desktop Notes
+    url: https://github.com/itsurboimasarou/steam-ify/blob/firefly/docs/notes.md
+    about: Known NVIDIA, Intel, AMD, KDE Plasma, and GNOME quirks and mitigations.
